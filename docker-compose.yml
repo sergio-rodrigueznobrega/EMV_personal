@@ -1,0 +1,46 @@
+services:
+  # Servicio de Aplicación Python (Web, API, etc.)
+  app:
+    image: python:3.11-slim
+    
+    # Mapeo de puertos para la aplicación
+    ports:
+      - "8000:8000"
+      
+    # Monta el código fuente actual al directorio de trabajo del contenedor
+    volumes:
+      - .:/usr/src/app
+    working_dir: /usr/src/app
+    
+    # Dependencia y espera de que el servicio 'db' esté completamente SALUDABLE
+    depends_on:
+      db:
+        condition: service_healthy # Espera hasta que el healthcheck de 'db' sea exitoso
+      
+    # Comando que mantiene el contenedor activo para desarrollo
+    command: tail -f /dev/null
+
+  # Servicio de Base de Datos PostgreSQL
+  db:
+    image: postgres:15-alpine
+    
+    # Configuración de credenciales de la base de datos
+    environment:
+      POSTGRES_USER: devuser
+      POSTGRES_PASSWORD: devpassword
+      POSTGRES_DB: mydb
+      
+    # Mapea un volumen persistente para guardar los datos
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+      
+    # 💡 Configuración de Healthcheck para determinar cuándo está listo
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devuser -d mydb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+# Definición del Volumen Persistente
+volumes:
+  postgres_data:
